@@ -1,64 +1,35 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Muted, Pill, PrimaryButton, Screen } from '../components/ui';
 import { useAuth, deviceId } from '../AuthContext';
 import { api } from '../api';
 import { colors } from '../theme';
-import { ageOnDate, daysInMonth, isoDate } from '../utils';
+import { ageOnDate, isoDate } from '../utils';
 import type { RootStackParamList } from '../navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AgeGate'>;
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function defaultBirthDate() {
+  const now = new Date();
+  return new Date(now.getFullYear() - 22, 6, 14);
+}
 
-function Wheel({
-  values,
-  selected,
-  onSelect,
-}: {
-  values: string[];
-  selected: string;
-  onSelect: (value: string) => void;
-}) {
-  return (
-    <View style={styles.col}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 54 }}>
-        {values.map((value) => (
-          <Pressable key={value} onPress={() => onSelect(value)} style={styles.wheelItem}>
-            <Text style={[styles.wheelText, value === selected && styles.wheelHi]}>{value}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-      <View pointerEvents="none" style={styles.wheelMask} />
-    </View>
-  );
+function toDateOfBirth(date: Date) {
+  return isoDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
 export function AgeGateScreen({ navigation }: Props) {
   const { setDraft, markAgeBlocked } = useAuth();
   const now = new Date();
-  const [month, setMonth] = useState(6);
-  const [day, setDay] = useState(14);
-  const [year, setYear] = useState(now.getFullYear() - 22);
+  const [birthDate, setBirthDate] = useState(defaultBirthDate);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const years = useMemo(() => {
-    const list: string[] = [];
-    for (let y = now.getFullYear(); y >= now.getFullYear() - 100; y -= 1) {
-      list.push(String(y));
-    }
-    return list;
-  }, [now]);
-  const days = useMemo(
-    () => Array.from({ length: daysInMonth(year, month + 1) }, (_, i) => String(i + 1)),
-    [year, month],
-  );
-
   const onContinue = async () => {
-    const dateOfBirth = isoDate(year, month + 1, Math.min(day, daysInMonth(year, month + 1)));
+    const dateOfBirth = toDateOfBirth(birthDate);
     if (!confirmed) {
       setError('Confirm that you are 18 or older.');
       return;
@@ -98,9 +69,19 @@ export function AgeGateScreen({ navigation }: Props) {
           Smash Button is for adults 18 and over. We use your birthday to check this. It is never shown to anyone.
         </Muted>
         <View style={styles.dob}>
-          <Wheel values={MONTHS} selected={MONTHS[month]} onSelect={(value) => setMonth(MONTHS.indexOf(value))} />
-          <Wheel values={days} selected={String(day)} onSelect={(value) => setDay(Number(value))} />
-          <Wheel values={years} selected={String(year)} onSelect={(value) => setYear(Number(value))} />
+          <DateTimePicker
+            value={birthDate}
+            mode="date"
+            display="spinner"
+            themeVariant="dark"
+            textColor="#f6f3ff"
+            maximumDate={now}
+            minimumDate={new Date(now.getFullYear() - 100, 0, 1)}
+            onValueChange={(_event, selected) => {
+              setBirthDate(selected);
+            }}
+            style={styles.picker}
+          />
         </View>
         <Pressable onPress={() => setConfirmed((value) => !value)} style={styles.confirm}>
           <View style={[styles.check, confirmed && styles.checkOn]}>
@@ -121,28 +102,16 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 20, paddingTop: 8 },
   body: { paddingHorizontal: 20, paddingTop: 22, flex: 1 },
   title: { color: colors.text, fontSize: 30, fontWeight: '800' },
-  dob: { flexDirection: 'row', gap: 8, marginTop: 28, height: 148 },
-  col: {
-    flex: 1,
+  dob: {
+    marginTop: 28,
     backgroundColor: colors.field,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',
+    alignItems: 'center',
   },
-  wheelItem: { height: 36, alignItems: 'center', justifyContent: 'center' },
-  wheelText: { color: '#6d64a8', fontWeight: '700', fontSize: 15 },
-  wheelHi: { color: '#fff', fontSize: 18 },
-  wheelMask: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 54,
-    height: 40,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: 'rgba(255,77,141,0.4)',
-  },
+  picker: { width: '100%', height: 180 },
   confirm: {
     marginTop: 22,
     backgroundColor: colors.card,
