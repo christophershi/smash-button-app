@@ -4,28 +4,60 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SmashDome } from '../components/SmashDome';
-import { Avatar, Card, Muted, Pill, Screen } from '../components/ui';
+import { Avatar, Muted, Pill, Screen } from '../components/ui';
 import { useAuth } from '../AuthContext';
+import { usePremium } from '../PremiumContext';
 import { api } from '../api';
 import { colors } from '../theme';
 import { firstName, splitLabel } from '../utils';
-import { behaviorLabel, windowLabel, type SmashButton } from '../types';
+import { behaviorLabel, windowLabel, type Friend, type SmashButton } from '../types';
 import type { RootStackParamList } from '../navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FriendDetail'>;
 
+function SwitchLike({ on }: { on: boolean }) {
+  return (
+    <View style={[switchStyles.track, on && switchStyles.trackOn]}>
+      <View style={[switchStyles.thumb, on && switchStyles.thumbOn]} />
+    </View>
+  );
+}
+
+const switchStyles = StyleSheet.create({
+  track: {
+    width: 46,
+    height: 28,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  trackOn: { backgroundColor: colors.pink },
+  thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#cfc8f5' },
+  thumbOn: { alignSelf: 'flex-end', backgroundColor: '#fff' },
+});
+
 export function FriendDetailScreen({ navigation, route }: Props) {
   const { friendId, name } = route.params;
   const { user } = useAuth();
+  const { premium, autoPressFor } = usePremium();
   const [buttons, setButtons] = useState<SmashButton[]>([]);
+  const [friend, setFriend] = useState<Friend | null>(null);
   const defaultButton = buttons.find((item) => item.isDefault);
   const extra = buttons.filter((item) => !item.isDefault);
+  const autoPref = autoPressFor(friendId);
+  const autoOn = Boolean(premium && autoPref?.enabled);
+  const friendHidden = Boolean(friend?.hideMatchCount);
+  const friendCount =
+    friend && typeof friend.matchCount === 'number' ? String(friend.matchCount) : null;
 
   const load = useCallback(async () => {
-    const result = await api.buttons(friendId);
-    if (result.data) {
-      setButtons(result.data);
+    const [buttonResult, friendResult] = await Promise.all([api.buttons(friendId), api.friends()]);
+    if (buttonResult.data) {
+      setButtons(buttonResult.data);
     }
+    const found = friendResult.data?.find((item) => item.id === friendId) ?? null;
+    setFriend(found);
   }, [friendId]);
 
   useFocusEffect(
@@ -65,6 +97,44 @@ export function FriendDetailScreen({ navigation, route }: Props) {
             <Text style={styles.pairName}>{firstName(name)}</Text>
           </View>
         </View>
+        <View style={styles.matchBox}>
+          <View style={styles.boltIcon}>
+            <Text style={{ color: friendHidden ? colors.muted : '#ff7aa8', fontSize: 18 }}>
+              {friendHidden ? '🔒' : '⚡'}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.matchLabel}>{firstName(name).toUpperCase()}'S BUTTON MATCHES</Text>
+            <Text style={styles.matchCount}>{friendHidden ? 'Hidden' : friendCount ?? '—'}</Text>
+          </View>
+        </View>
+        <Pressable
+          style={[styles.autoCard, autoOn && styles.autoOn]}
+          onPress={() => {
+            if (!premium) {
+              navigation.navigate('Premium');
+              return;
+            }
+            navigation.navigate('AutoPress', { friendId, name });
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={styles.autoTitle}>AUTO PRESS</Text>
+            <Muted style={{ fontSize: 12, marginTop: 4 }}>
+              {autoOn
+                ? `On for ${firstName(name)}. Only you see this. They are not told, the button looks the same, and a match still needs them to press too.`
+                : `Disabled until Premium. Only you see this. ${firstName(name)} is not told, and the button looks the same.`}
+            </Muted>
+          </View>
+          {!premium ? (
+            <View style={styles.lockPill}>
+              <Text style={styles.lockText}>Premium</Text>
+            </View>
+          ) : null}
+          <View pointerEvents="none">
+            <SwitchLike on={autoOn} />
+          </View>
+        </Pressable>
         <View style={styles.sectionRow}>
           <Text style={styles.section}>YOUR BUTTONS</Text>
           <Muted style={{ fontSize: 12 }}>{buttons.length} shared</Muted>
@@ -80,7 +150,6 @@ export function FriendDetailScreen({ navigation, route }: Props) {
                 <Text style={styles.tagText}>DEFAULT</Text>
               </View>
               <SmashDome size={176} label={defaultButton.label} />
-              <Text style={styles.defaultLabel}>{defaultButton.label}</Text>
               <Muted>
                 {windowLabel(defaultButton.windowSeconds)} · {behaviorLabel(defaultButton.behavior)}
               </Muted>
@@ -116,7 +185,9 @@ export function FriendDetailScreen({ navigation, route }: Props) {
           ) : null}
         </View>
         <Muted style={styles.limit}>
-          {firstName(name)} sees the same buttons. Presses stay private. Limit: 2 a day across all buttons with {firstName(name)}.
+          {friendHidden
+            ? `${firstName(name)} hid this total. Hidden looks the same whatever the number is, including zero. Presses stay private.`
+            : `${firstName(name)} sees the same buttons. Presses stay private. Limit: 2 a day across all buttons with ${firstName(name)}.`}
         </Muted>
       </ScrollView>
     </Screen>
@@ -159,7 +230,48 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   tagText: { color: '#ffb3cd', fontSize: 10, fontWeight: '800' },
-  defaultLabel: { color: colors.text, fontWeight: '800', fontSize: 18, marginTop: 6 },
+  matchBox: {
+    marginTop: 16,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  boltIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,77,141,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matchLabel: { color: colors.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
+  matchCount: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  autoCard: {
+    marginTop: 10,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 22,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  autoOn: { borderColor: colors.pink },
+  autoTitle: { color: colors.text, fontWeight: '800', fontSize: 13, letterSpacing: 0.6 },
+  lockPill: {
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 99,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  lockText: { color: '#d7d0ff', fontWeight: '700', fontSize: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
   tile: {
     width: '31%',

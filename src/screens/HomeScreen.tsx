@@ -61,7 +61,9 @@ export function HomeScreen() {
             <Muted style={{ fontSize: 15 }}>{greetingForHour(new Date().getHours())}</Muted>
             <Text style={styles.hi}>Hi, {name}</Text>
           </View>
-          <Avatar name={user?.displayName ?? 'You'} size={46} seed={user?.id ?? 1} />
+          <Pressable onPress={() => navigation.navigate('Main', { screen: 'Settings' } as never)}>
+            <Avatar name={user?.displayName ?? 'You'} size={46} seed={user?.id ?? 1} />
+          </Pressable>
         </View>
 
         {friends.length === 0 ? (

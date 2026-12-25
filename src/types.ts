@@ -19,6 +19,9 @@ export type Friend = {
   avatarUrl?: string | null;
   friendshipId: number;
   buttonCount: number;
+  /** Mutual match total, if the API returns it. Never a one-sided press count. */
+  matchCount?: number | null;
+  hideMatchCount?: boolean;
 };
 
 export type FriendRequest = {

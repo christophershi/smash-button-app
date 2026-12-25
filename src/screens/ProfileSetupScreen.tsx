@@ -10,7 +10,8 @@ import type { RootStackParamList } from '../navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProfileSetup'>;
 
-export function ProfileSetupScreen({ navigation }: Props) {
+export function ProfileSetupScreen({ navigation, route }: Props) {
+  const editing = Boolean(route.params?.edit);
   const { user, refreshUser } = useAuth();
   const [name, setName] = useState(user?.displayName && user.displayName !== 'Friend' ? user.displayName : '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? '');
@@ -42,6 +43,10 @@ export function ProfileSetupScreen({ navigation }: Props) {
       return;
     }
     await refreshUser();
+    if (editing) {
+      navigation.goBack();
+      return;
+    }
     navigation.replace('FriendsSetup');
   };
 
@@ -65,7 +70,7 @@ export function ProfileSetupScreen({ navigation }: Props) {
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
       <View style={styles.footer}>
-        <PrimaryButton title="Continue" onPress={() => void submit()} loading={busy} />
+        <PrimaryButton title={editing ? 'Save' : 'Continue'} onPress={() => void submit()} loading={busy} />
       </View>
     </Screen>
   );

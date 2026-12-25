@@ -3,8 +3,9 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SmashDome } from '../components/SmashDome';
-import { Avatar, Muted, Pill, Screen } from '../components/ui';
+import { Avatar, GhostButton, Muted, Pill, PrimaryButton, Screen } from '../components/ui';
 import { api } from '../api';
+import { firstName } from '../utils';
 import { colors } from '../theme';
 import { behaviorLabel, windowLabel, type SmashButton } from '../types';
 import type { RootStackParamList } from '../navigation';
@@ -15,6 +16,7 @@ export function SmashScreen({ navigation, route }: Props) {
   const { friendId, name, buttonId } = route.params;
   const [button, setButton] = useState<SmashButton | null>(null);
   const [message, setMessage] = useState('');
+  const [limitReached, setLimitReached] = useState(false);
 
   const load = useCallback(async () => {
     const result = await api.buttons(friendId);
@@ -40,7 +42,12 @@ export function SmashScreen({ navigation, route }: Props) {
       return;
     }
     if (!result.success) {
-      setMessage(result.error === 'Try again later' ? 'Try again later' : result.error ?? '');
+      if (result.error === 'Try again later') {
+        setLimitReached(true);
+        setMessage('');
+        return;
+      }
+      setMessage(result.error ?? '');
       return;
     }
     // One-sided smash stays silent. The dome never changes.
@@ -101,6 +108,26 @@ export function SmashScreen({ navigation, route }: Props) {
       </View>
       {message ? <Text style={styles.message}>{message}</Text> : null}
       <Muted style={styles.footer}>Silent unless it's mutual</Muted>
+      {limitReached ? (
+        <View style={styles.sheetWrap}>
+          <View style={styles.sheet}>
+            <View style={styles.lockIcon}>
+              <Text style={{ fontSize: 22 }}>🔒</Text>
+            </View>
+            <Text style={styles.sheetTitle}>Today's free presses are used</Text>
+            <Muted style={{ textAlign: 'center', marginTop: 8 }}>
+              Free accounts can press 2 times a day with each friend. This limit counts only your own presses with {firstName(name)}. Nobody is told that you reached it.
+            </Muted>
+            <View style={{ height: 16 }} />
+            <PrimaryButton title="See Premium" onPress={() => navigation.navigate('Premium')} />
+            <View style={{ height: 10 }} />
+            <GhostButton title="Not now" onPress={() => setLimitReached(false)} />
+            <Muted style={{ textAlign: 'center', marginTop: 12, fontSize: 12 }}>
+              This is only about your presses. {firstName(name)} is not notified.
+            </Muted>
+          </View>
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -131,4 +158,27 @@ const styles = StyleSheet.create({
   metaText: { color: '#d7d0ff', fontWeight: '600', fontSize: 13 },
   message: { color: colors.muted, textAlign: 'center', marginTop: 12 },
   footer: { textAlign: 'center', marginTop: 'auto', marginBottom: 28, fontSize: 12 },
+  sheetWrap: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(8,6,18,0.72)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: colors.card,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 28,
+  },
+  lockIcon: {
+    alignSelf: 'center',
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,77,141,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetTitle: { color: colors.text, fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 14 },
 });

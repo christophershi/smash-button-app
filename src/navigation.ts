@@ -6,7 +6,7 @@ export type RootStackParamList = {
   EmailAuth: { mode: 'signup' | 'login' };
   PasswordReset: undefined;
   PasswordUpdate: { token?: string };
-  ProfileSetup: undefined;
+  ProfileSetup: { edit?: boolean } | undefined;
   FriendsSetup: undefined;
   InviteError: undefined;
   Main: undefined;
@@ -16,6 +16,8 @@ export type RootStackParamList = {
   Match: { matchId: number; friendId: number; friendName: string; label: string };
   AddFriends: undefined;
   Report: { userId: number; name: string };
+  Premium: undefined;
+  AutoPress: { friendId: number; name: string };
 };
 
 export type TabParamList = {

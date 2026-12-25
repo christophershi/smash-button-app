@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SmashDome } from '../components/SmashDome';
 import { Card, Field, Muted, Pill, PrimaryButton, Screen } from '../components/ui';
+import { usePremium } from '../PremiumContext';
 import { api } from '../api';
 import { colors } from '../theme';
 import { firstName } from '../utils';
@@ -15,7 +16,9 @@ const EMOJIS = ['🎬', '🍕', '🎤', '☕', '🎮'];
 
 export function AddButtonScreen({ navigation, route }: Props) {
   const { friendId, name } = route.params;
+  const { premium } = usePremium();
   const [label, setLabel] = useState('🍕 Dinner?');
+  const [behavior, setBehavior] = useState<'notify_only' | 'notify_chat'>('notify_only');
   const [windowSeconds, setWindowSeconds] = useState(600);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -27,7 +30,7 @@ export function AddButtonScreen({ navigation, route }: Props) {
       friendId,
       label: label.trim(),
       windowSeconds,
-      behavior: 'notify_only',
+      behavior: premium && behavior === 'notify_chat' ? 'notify_chat' : 'notify_only',
     });
     setBusy(false);
     if (!result.success) {
@@ -73,16 +76,46 @@ export function AddButtonScreen({ navigation, route }: Props) {
           ))}
         </View>
         <Text style={styles.section}>IF YOU BOTH PRESS</Text>
-        <Card style={styles.choiceOn}>
-          <Text style={styles.choiceTitle}>Notify only</Text>
-          <Text style={styles.check}>✓</Text>
-        </Card>
-        <Card style={styles.choiceOff}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.choiceTitle, { color: '#cfc8f5' }]}>Notify + chat</Text>
-          </View>
-          <Text style={styles.lock}>In-app purchase</Text>
-        </Card>
+        <Pressable onPress={() => setBehavior('notify_only')}>
+          <Card style={behavior === 'notify_only' ? styles.choiceOn : styles.choiceOff}>
+            <Text style={styles.choiceTitle}>Notify only</Text>
+            {behavior === 'notify_only' ? <Text style={styles.check}>✓</Text> : null}
+          </Card>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            if (!premium) {
+              navigation.navigate('Premium');
+              return;
+            }
+            setBehavior('notify_chat');
+          }}
+        >
+          <Card style={premium && behavior === 'notify_chat' ? styles.choiceOn : styles.choiceOff}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.choiceTitle, { color: premium ? colors.text : '#cfc8f5' }]}>Notify + chat</Text>
+              {!premium ? <Muted style={{ fontSize: 12, marginTop: 4 }}>Locked until Premium is purchased</Muted> : null}
+            </View>
+            {premium && behavior === 'notify_chat' ? (
+              <Text style={styles.check}>✓</Text>
+            ) : (
+              <Text style={styles.lock}>In-app purchase</Text>
+            )}
+          </Card>
+        </Pressable>
+        {!premium ? (
+          <Card style={styles.lockCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.choiceTitle}>Notify + chat stays locked</Text>
+              <Muted style={{ marginTop: 4, fontSize: 13 }}>
+                Premium unlocks this option, more presses, hiding your match count, and auto-press.
+              </Muted>
+            </View>
+            <Pressable style={styles.premiumBtn} onPress={() => navigation.navigate('Premium')}>
+              <Text style={styles.premiumBtnText}>Premium</Text>
+            </Pressable>
+          </Card>
+        ) : null}
         <Muted style={{ marginTop: 12, fontSize: 12 }}>
           {firstName(name)} will see this button in your shared list, with no alert. Nothing else is shared.
         </Muted>
@@ -142,6 +175,14 @@ const styles = StyleSheet.create({
   choiceTitle: { color: colors.text, fontWeight: '700', fontSize: 15, flex: 1 },
   check: { color: '#fff', backgroundColor: colors.pink, width: 22, height: 22, borderRadius: 11, textAlign: 'center', overflow: 'hidden' },
   lock: { color: '#d7d0ff', fontWeight: '700', fontSize: 12 },
+  lockCard: { marginTop: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  premiumBtn: {
+    backgroundColor: colors.pink,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  premiumBtnText: { color: '#fff', fontWeight: '800' },
   error: { color: colors.danger, marginTop: 12 },
   footer: { paddingHorizontal: 20, paddingBottom: 28 },
 });

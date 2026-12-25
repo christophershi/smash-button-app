@@ -25,6 +25,8 @@ import { SmashScreen } from './screens/SmashScreen';
 import { MatchScreen } from './screens/MatchScreen';
 import { AddFriendsScreen } from './screens/AddFriendsScreen';
 import { ReportScreen } from './screens/ReportScreen';
+import { PremiumScreen } from './screens/PremiumScreen';
+import { AutoPressScreen } from './screens/AutoPressScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -92,6 +94,8 @@ export function RootNavigator() {
         <Stack.Screen name="Match" component={MatchScreen} />
         <Stack.Screen name="AddFriends" component={AddFriendsScreen} />
         <Stack.Screen name="Report" component={ReportScreen} />
+        <Stack.Screen name="Premium" component={PremiumScreen} />
+        <Stack.Screen name="AutoPress" component={AutoPressScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
