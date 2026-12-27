@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "Smash Button",
+    "slug": "smash-button",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "scheme": "smashbutton",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.christophershiner.smashbutton",
+      "appleTeamId": "C7GM2G87P8",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSContactsUsageDescription": "Smash Button uses contacts only to see which people you already know are on the app.",
+        "NSPhotoLibraryUsageDescription": "Smash Button lets you pick a profile photo that friends can see."
+      }
+    },
+    "android": {
+      "package": "com.christophershiner.smashbutton",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f0b1f",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-web-browser",
+      "expo-secure-store",
+      "expo-apple-authentication",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Smash Button uses contacts only to see which people you already know are on the app."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Smash Button lets you pick a profile photo that friends can see."
+        }
+      ],
+      "expo-status-bar"
+    ]
+  }
+}
