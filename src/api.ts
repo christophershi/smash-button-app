@@ -80,8 +80,17 @@ export const api = {
   updatePhone(phone: string) {
     return request<{ hasPhone: boolean }>('/user/phone', { method: 'POST', body: { phone } });
   },
-  logout() {
-    return request<undefined>('/user/logout', { method: 'POST' });
+  logout(pushToken?: string | null) {
+    return request<undefined>('/user/logout', {
+      method: 'POST',
+      body: pushToken ? { pushToken } : {},
+    });
+  },
+  savePushToken(token: string, platform: 'ios' | 'android') {
+    return request<{ saved: boolean }>('/user/pushtoken', {
+      method: 'POST',
+      body: { token, platform },
+    });
   },
   deleteAccount() {
     return request<undefined>('/user/delete', { method: 'POST' });

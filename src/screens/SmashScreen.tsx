@@ -7,6 +7,7 @@ import { Avatar, GhostButton, Muted, Pill, PrimaryButton, Screen } from '../comp
 import { api } from '../api';
 import { firstName } from '../utils';
 import { colors } from '../theme';
+import { askNotificationPermissionIfOff } from '../push';
 import { behaviorLabel, windowLabel, type SmashButton } from '../types';
 import type { RootStackParamList } from '../navigation';
 
@@ -31,6 +32,9 @@ export function SmashScreen({ navigation, route }: Props) {
   );
 
   const smash = async () => {
+    // Ask again only if notifications are currently off. A denial must not block
+    // the press or reveal anything about the friend.
+    await askNotificationPermissionIfOff();
     const result = await api.smash(friendId, buttonId);
     if (result.data?.matched && result.data.matchId) {
       navigation.replace('Match', {

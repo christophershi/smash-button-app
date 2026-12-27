@@ -18,6 +18,7 @@ import {
 } from './storage';
 import type { UserProfile } from './types';
 import { inviteTokenFromUrl } from './utils';
+import { currentPushToken } from './push';
 
 type SignupDraft = {
   dateOfBirth: string;
@@ -79,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      await api.logout();
+      await api.logout(currentPushToken());
     } catch {
       // Session is cleared locally even if the API is unreachable.
     }
