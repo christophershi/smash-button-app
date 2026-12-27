@@ -12,9 +12,13 @@
       "bundleIdentifier": "com.christophershiner.smashbutton",
       "appleTeamId": "C7GM2G87P8",
       "usesAppleSignIn": true,
+      "entitlements": {
+        "aps-environment": "development"
+      },
       "infoPlist": {
         "NSContactsUsageDescription": "Smash Button uses contacts only to see which people you already know are on the app.",
-        "NSPhotoLibraryUsageDescription": "Smash Button lets you pick a profile photo that friends can see."
+        "NSPhotoLibraryUsageDescription": "Smash Button lets you pick a profile photo that friends can see.",
+        "UIBackgroundModes": ["remote-notification"]
       }
     },
     "android": {
@@ -46,7 +50,8 @@
           "photosPermission": "Smash Button lets you pick a profile photo that friends can see."
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-notifications"
     ]
   }
 }

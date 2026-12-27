@@ -4,6 +4,8 @@ import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from './AuthContext';
+import { PushBootstrap } from './PushBootstrap';
+import { navigationRef } from './navigationRef';
 import { colors } from './theme';
 import type { RootStackParamList, TabParamList } from './navigation';
 import { WelcomeScreen } from './screens/WelcomeScreen';
@@ -71,11 +73,13 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer
+      ref={navigationRef}
       theme={{
         ...DarkTheme,
         colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, text: colors.text },
       }}
     >
+      <PushBootstrap />
       <Stack.Navigator initialRouteName={initial} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
         <Stack.Screen name="AgeGate" component={AgeGateScreen} />
