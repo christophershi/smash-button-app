@@ -30,7 +30,7 @@ Apple and Google sign-in stay disabled until those client IDs exist. Email signu
 - Team ID: `C7GM2G87P8`
 - Push Notifications capability (`aps-environment`) is enabled for development builds.
 
-After signup or login, the first signed-in screen asks for notification permission if it is not already allowed. A button press asks again when permission is still off. Declining does not block signup or the press, and does not say anything about a friend.
+After signup or login, the first signed-in screen asks for notification permission only when it is currently off. A button press asks again only when permission is still off. If permission is already allowed, the app does not show the system dialog and does not ask again. Declining does not block signup or the press, and does not say anything about a friend.
 
 The app registers the APNs device token with `POST /user/pushtoken`. Real match delivery needs an Apple Push Notifications key on the API. Without that key the match still succeeds.
 

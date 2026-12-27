@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { api } from './api';
 import { useAuth } from './AuthContext';
 import { navigationRef } from './navigationRef';
-import { askNotificationPermission, matchIdFromNotification } from './push';
+import { askNotificationPermissionIfOff, matchIdFromNotification } from './push';
 
 async function openMatch(matchId: number) {
   if (!matchId || !navigationRef.isReady()) {
@@ -37,7 +37,8 @@ export function PushBootstrap() {
     }
     askedForSession.current = true;
     // First authenticated screen after signup, login, or session restore.
-    void askNotificationPermission();
+    // Ask only when notification permission is currently off.
+    void askNotificationPermissionIfOff();
   }, [signedIn]);
 
   useEffect(() => {

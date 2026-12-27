@@ -13,8 +13,8 @@ Notifications.setNotificationHandler({
   }),
 });
 
-function allowed(status: Notifications.NotificationPermissionsStatus) {
-  if (status.granted) {
+function permissionGranted(status: Notifications.NotificationPermissionsStatus) {
+  if (status.granted || status.status === 'granted') {
     return true;
   }
   const ios = status.ios?.status;
@@ -27,14 +27,6 @@ function allowed(status: Notifications.NotificationPermissionsStatus) {
 
 export function currentPushToken() {
   return lastPushToken;
-}
-
-export async function notificationsAllowed() {
-  try {
-    return allowed(await Notifications.getPermissionsAsync());
-  } catch {
-    return false;
-  }
 }
 
 export async function registerDevicePushToken() {
@@ -52,12 +44,14 @@ export async function registerDevicePushToken() {
 }
 
 /**
- * Ask for notification permission when it is not already allowed, then
- * register the device token. A skip or denial never throws.
+ * Prompt only when iOS notification permission is currently off.
+ * If it is already granted, do not show the system dialog and do not ask again.
+ * A skip or denial never throws.
  */
-export async function askNotificationPermission() {
+export async function askNotificationPermissionIfOff() {
   try {
-    if (await notificationsAllowed()) {
+    const current = await Notifications.getPermissionsAsync();
+    if (permissionGranted(current)) {
       await registerDevicePushToken();
       return true;
     }
@@ -68,7 +62,7 @@ export async function askNotificationPermission() {
         allowSound: true,
       },
     });
-    if (!allowed(requested)) {
+    if (!permissionGranted(requested)) {
       return false;
     }
     await registerDevicePushToken();
@@ -76,14 +70,6 @@ export async function askNotificationPermission() {
   } catch {
     return false;
   }
-}
-
-export async function askNotificationPermissionIfNeeded() {
-  if (await notificationsAllowed()) {
-    await registerDevicePushToken();
-    return true;
-  }
-  return askNotificationPermission();
 }
 
 export function matchIdFromNotification(data: unknown) {
